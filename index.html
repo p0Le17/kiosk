@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kiosk der Toten</title>
+<meta name="viewport" content="viewport-fit=cover,width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#15111b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kiosk">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:"Jersey 15";src:url(jersey15.woff2) format("woff2");font-display:swap}
+html,body{height:100%;margin:0;background:#15111b;color:#f4ecd8;font:22px/1.25 "Jersey 15",ui-monospace,monospace}
+main{min-height:100%;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;max-width:360px;margin:auto}
+img{width:120px;height:120px;image-rendering:pixelated}h1{font-weight:400;font-size:38px;line-height:1;margin:0}p{margin:0}
+input,button{font:inherit;width:100%;box-sizing:border-box;min-height:52px;border:0;border-radius:0;padding:8px 12px}input{background:#241e2c;color:inherit;border:3px solid #4a4056;font-size:18px}button{background:#f2b632;color:#241708}form{display:grid;gap:10px;width:100%}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="tor" hidden><img src="icon-192.png" alt=""><h1>Privates Spiel</h1><p id="txt">Öffne den Link, den du bekommen hast, oder füge ihn hier ein.</p><form id="f"><input id="i" aria-label="Link einfügen" placeholder="Link einfügen" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Öffnen</button></form></main>
+<script>
+(()=>{const $=q=>document.getElementById(q),ls={get(){try{return localStorage.getItem('kiosk.key')}catch{}},set(v){try{localStorage.setItem('kiosk.key',v)}catch{}}};
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+if(!ios){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();self.kioskBip=e});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const find=t=>(String(t||'').match(/(?:#|^)\s*([A-Za-z0-9_-]{22})\s*$/)||[])[1];
+async function auf(k){const b=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')+'=='),c=>c.charCodeAt(0)),r=await fetch('spiel.bin');if(!r.ok)throw Error('netz');const d=new Uint8Array(await r.arrayBuffer());let h;
+ try{h=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.subarray(0,12)},await crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']),d.subarray(12))}catch{throw Error('key')}
+ ls.set(k);/* iPhone: Der Schlüssel bleibt in der Adresse, damit das Symbol auf dem Home-Bildschirm ihn mitnimmt */
+ history.replaceState(null,'',ios?'#'+k:location.pathname);const t=new TextDecoder().decode(h);document.open();document.write(t);document.close()}
+const tor=t=>{if(t)$('txt').textContent=t;$('tor').hidden=false};
+const los=async L=>{let e;for(const k of L)if(k)try{await auf(k);return}catch(x){e=x.message}tor(e=='key'?'Dieser Link passt nicht. Frag nach einem neuen.':e?'Keine Verbindung. Versuch es gleich noch einmal.':'')};
+$('f').onsubmit=e=>{e.preventDefault();const k=find($('i').value);k?los([k]):tor('Das ist nicht der ganze Link. Kopiere ihn bis zum letzten Zeichen.')};
+los([...new Set([find(location.hash),ls.get()])])})();
+</script>
+</body>
+</html>
